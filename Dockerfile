@@ -1,0 +1,34 @@
+FROM node:lts-alpine AS base
+
+WORKDIR /app
+
+COPY package.json package-lock.json ./
+COPY api/package.json api/package.json
+
+FROM base AS build
+
+RUN npm ci --workspace api
+
+COPY . .
+
+RUN npm run build --workspace api
+
+FROM node:lts-alpine AS runtime
+
+WORKDIR /app
+
+ENV NODE_ENV=production
+ENV PORT=3000
+
+COPY package.json package-lock.json ./
+COPY api/package.json api/package.json
+
+RUN npm ci --omit=dev --workspace api
+
+COPY --from=build /app/api/dist ./api/dist
+
+WORKDIR /app/api
+
+EXPOSE 3000
+
+CMD ["node", "dist/index.js"]

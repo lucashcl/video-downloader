@@ -12,7 +12,7 @@ app.use(cors());
 app.use(express.json());
 app.use(morgan(NODE_ENV === 'production' ? 'combined' : 'dev'));
 
-app.get('/', (req, res) => {
+app.get('/', (_req, res) => {
    res.status(200).json("ok");
 })
 
