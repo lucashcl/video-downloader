@@ -31,7 +31,7 @@ function handleProgress(progress: VideoProgress, request: Job<DownloadRequest>) 
    parentPort?.postMessage({
       ...request,
       status: "progress",
-      progress,
+      progress: percentage,
    })
 }
 
@@ -48,6 +48,7 @@ parentPort?.on("message", async (event: Job<DownloadRequest>) => {
       console.log(`\x1b[36m[Thread ${threadId}]\x1b[0m \x1b[32mStarting download\x1b[0m for job \x1b[33m${downloadRequest.id}\x1b[0m`)
       await ytdlp.downloadAsync(downloadRequest.data.url, {
          ...options[downloadRequest.data.type],
+         concurrentFragments: 4,
          output: `${DOWNLOADS_DIR}/%(title)s.%(ext)s`,
          onProgress: (progress) => handleProgress(progress, downloadRequest)
       })
