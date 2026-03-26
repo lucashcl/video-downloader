@@ -5,7 +5,7 @@
   "main": "index.js",
   "scripts": {
     "start": "node dist/index.js",
-    "dev": "tsx --watch src/index.ts",
+    "dev": "tsx watch --include src/modules/download/downloadWorker.ts --env-file=.env src/index.ts",
     "build": "tsc",
     "test": "vitest"
   },
@@ -17,7 +17,9 @@
     "cors": "^2.8.6",
     "express": "^5.2.1",
     "helmet": "^8.1.0",
-    "morgan": "^1.10.1"
+    "morgan": "^1.10.1",
+    "ytdlp-nodejs": "^3.4.4",
+    "zod": "^4.3.6"
   },
   "devDependencies": {
     "@types/cors": "^2.8.19",
