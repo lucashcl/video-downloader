@@ -4,6 +4,7 @@ import type { DownloadRequest } from "@/lib/types/downloadRequest.js";
 import type { Job } from "@/lib/types/job.js";
 import { DownloadRepository } from "./downloadRepository.js";
 import { env } from "../../lib/env.js";
+import { ObjectId } from "mongodb";
 
 class DownloadService {
    private repository = new DownloadRepository()
@@ -13,24 +14,32 @@ class DownloadService {
    })
 
    constructor() {
-      this.wokerPool.onMessage((message) => {
+      this.wokerPool.onMessage(async (download) => {
+         await this.repository.update(download)
+      })
 
-         this.repository.save(message)
+      this.resumePendingDownloads()
+   }
+
+   private async resumePendingDownloads() {
+      const pendingDownloads = await this.repository.findAll({ status: ["pending", "progress"], pageSize: 100 })
+      pendingDownloads.data.forEach(download => {
+         this.wokerPool.enqueueWork(download)
       })
    }
 
-   enqueueDownload(download: DownloadRequest) {
-      const job: Job<DownloadRequest> = {
-         id: crypto.randomUUID(),
-         data: download,
-         status: "pending",
-         progress: 0,
-         error: null,
-         createdAt: new Date(),
-         updatedAt: new Date(),
+   async enqueueDownload(download: DownloadRequest) {
+      // ensure idempotency
+      const existingJob = await this.repository.findByUrlAndType(download)
+      if (existingJob) {
+         return existingJob
       }
-      this.wokerPool.enqueueWork(job)
-      return job
+
+      const createdJob = await this.repository.create({
+         data: download
+      })
+      this.wokerPool.enqueueWork(createdJob)
+      return createdJob
    }
 
    getDownloads(options: Parameters<DownloadRepository["findAll"]>[0] = {}) {

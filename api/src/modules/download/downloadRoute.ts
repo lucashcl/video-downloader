@@ -15,7 +15,7 @@ downloadRoute.post("/", async (req, res) => {
       return res.status(400).json({ error: error.message })
    }
 
-   const job = downloadService.enqueueDownload(data)
+   const job = await downloadService.enqueueDownload(data)
    return res.status(202).json(job)
 })
 
