@@ -7,6 +7,21 @@ const ytdlp = new YtDlp()
 
 const { DOWNLOADS_DIR } = workerData
 
+function log(id: string, message: string, level: "info" | "error" = "info") {
+   const threadLabel = `\x1b[36m[Thread ${threadId}]\x1b[0m`
+   const idLabel = `\x1b[33m[${id}]\x1b[0m`
+   const messageColor = level === "error" ? "\x1b[31m" : "\x1b[32m"
+   const messageLabel = `${messageColor}${message}\x1b[0m`
+   const formattedMessage = `${threadLabel} ${idLabel} ${messageLabel}`
+
+   if (level === "error") {
+      console.error(formattedMessage)
+      return
+   }
+
+   console.log(formattedMessage)
+}
+
 const options = {
    "video": {
       mergeOutputFormat: "mp4",
@@ -23,11 +38,22 @@ const options = {
    "audio": FormatOptions<keyof QualityOptions>
 }
 
+function throttle<T extends (...args: any[]) => void>(fn: T, delay: number): T {
+   let lastCall = 0
+   return function (...args: Parameters<T>) {
+      const now = Date.now()
+      if (now - lastCall >= delay) {
+         lastCall = now
+         fn(...args)
+      }
+   } as T
+}
+
 function handleProgress(progress: VideoProgress, request: Job<DownloadRequest>) {
    const percentage = progress.percentage ?? 0
    const roundedPercentage = Math.floor(percentage)
-   // console.log(`[${threadId}] Download progress: ${roundedPercentage}%`)
-   console.log(`\x1b[36m[Thread ${threadId}]\x1b[0m \x1b[32mDownload progress\x1b[0m for job \x1b[33m${request.id}\x1b[0m: \x1b[34m${roundedPercentage}%\x1b[0m`)
+
+   log(request.id, `Download progress: ${roundedPercentage}%`)
    parentPort?.postMessage({
       ...request,
       status: "progress",
@@ -37,7 +63,7 @@ function handleProgress(progress: VideoProgress, request: Job<DownloadRequest>) 
 
 parentPort?.on("message", async (event: Job<DownloadRequest>) => {
    let downloadRequest = event as Job<DownloadRequest>
-   console.log(`\x1b[36m[Thread ${threadId}]\x1b[0m \x1b[32mReceived download request\x1b[0m: \x1b[33m${downloadRequest.data.url}\x1b[0m (\x1b[34m${downloadRequest.data.type}\x1b[0m)`)
+   log(downloadRequest.id, `Received download request: ${downloadRequest.data.url} (${downloadRequest.data.type})`)
    parentPort?.postMessage({
       ...downloadRequest,
       status: "pending",
@@ -45,23 +71,21 @@ parentPort?.on("message", async (event: Job<DownloadRequest>) => {
    })
    try {
       // use getFileAsync to upload to S3
-      console.log(`\x1b[36m[Thread ${threadId}]\x1b[0m \x1b[32mStarting download\x1b[0m for job \x1b[33m${downloadRequest.id}\x1b[0m`)
+      log(downloadRequest.id, "Starting download")
       await ytdlp.downloadAsync(downloadRequest.data.url, {
          ...options[downloadRequest.data.type],
          concurrentFragments: 4,
          output: `${DOWNLOADS_DIR}/%(title)s.%(ext)s`,
-         onProgress: (progress) => handleProgress(progress, downloadRequest)
+         onProgress: throttle((progress) => handleProgress(progress, downloadRequest), 1000)
       })
-      console.log(`\x1b[36m[Thread ${threadId}]\x1b[0m \x1b[32mDownload completed\x1b[0m for job \x1b[33m${downloadRequest.id}\x1b[0m`)
+      log(downloadRequest.id, "Download completed")
       parentPort?.postMessage({
          ...downloadRequest,
          status: "completed",
          progress: 100,
       })
-
-      console.log(`\x1b[36m[Thread ${threadId}]\x1b[0m \x1b[32mUpload completed\x1b[0m for job \x1b[33m${downloadRequest.id}\x1b[0m`)
    } catch (error) {
-      console.error(`\x1b[36m[Thread ${threadId}]\x1b[0m \x1b[31mError processing job ${downloadRequest.id}\x1b[0m`)
+      log(downloadRequest.id, "Error processing job", "error")
       console.error(error)
       parentPort?.postMessage({
          ...downloadRequest,
