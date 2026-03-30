@@ -1,7 +1,7 @@
 import { type FormatOptions, type QualityOptions, type VideoProgress, YtDlp } from "ytdlp-nodejs"
 import { parentPort, threadId, workerData } from "node:worker_threads"
-import type { DownloadRequest } from "@/lib/types/downloadRequest.js"
-import type { Job } from "@/lib/types/job.js"
+import type { DownloadRequest } from "../../lib/types/downloadRequest.js"
+import type { Job } from "../../lib/types/job.js"
 
 const ytdlp = new YtDlp()
 

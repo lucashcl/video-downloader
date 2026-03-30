@@ -1,16 +1,19 @@
 import { Worker } from "node:worker_threads";
-import { WorkerPool } from "@/lib/workerPool.js";
-import type { DownloadRequest } from "@/lib/types/downloadRequest.js";
-import type { Job } from "@/lib/types/job.js";
+import { WorkerPool } from "../../lib/workerPool.js";
+import type { DownloadRequest } from "../../lib/types/downloadRequest.js";
+import type { Job } from "../../lib/types/job.js";
 import { DownloadRepository } from "./downloadRepository.js";
 import { env } from "../../lib/env.js";
-import { ObjectId } from "mongodb";
+import { extname } from "node:path";
+import { fileURLToPath } from "node:url";
+
+const workerPath = "./downloadWorker" + extname(fileURLToPath(import.meta.url))
 
 class DownloadService {
    private repository = new DownloadRepository()
    private wokerPool = new WorkerPool<DownloadRequest>({
       size: 3,
-      factory: () => new Worker(new URL("./downloadWorker.ts", import.meta.url), { workerData: { DOWNLOADS_DIR: env.DOWNLOADS_DIR } })
+      factory: () => new Worker(new URL(workerPath, import.meta.url), { workerData: { DOWNLOADS_DIR: env.DOWNLOADS_DIR } })
    })
 
    constructor() {
