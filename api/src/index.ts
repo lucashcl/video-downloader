@@ -5,6 +5,7 @@ import morgan from 'morgan';
 import { downloadRoute } from './modules/download/downloadRoute.js';
 import { env } from './lib/env.js';
 import { auth } from './middleware/auth.js';
+import { db } from './db/mongo.js';
 
 const app = express()
 app.use(helmet())
@@ -22,3 +23,12 @@ app.use("/downloads", downloadRoute)
 app.listen(env.PORT, () => {
    console.log(`Server running on http://localhost:${env.PORT}`);
 });
+
+const shutdown = async () => {
+   console.log('Closing server...');
+   await db.client.close()
+   process.exit(0);
+}
+
+process.on('SIGTERM', shutdown);
+process.on('SIGINT', shutdown);
