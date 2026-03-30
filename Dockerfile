@@ -20,6 +20,8 @@ WORKDIR /app
 ENV NODE_ENV=production
 ENV PORT=3000
 
+RUN apk add --no-cache yt-dlp
+
 COPY package.json package-lock.json ./
 COPY api/package.json api/package.json
 
