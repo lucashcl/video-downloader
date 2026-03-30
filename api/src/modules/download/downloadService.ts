@@ -6,6 +6,7 @@ import { DownloadRepository } from "./downloadRepository.js";
 import { env } from "../../lib/env.js";
 import { extname } from "node:path";
 import { fileURLToPath } from "node:url";
+import { HttpError } from "../../lib/httpError.js";
 
 const workerPath = "./downloadWorker" + extname(fileURLToPath(import.meta.url))
 
@@ -43,6 +44,23 @@ class DownloadService {
       })
       this.wokerPool.enqueueWork(createdJob)
       return createdJob
+   }
+
+   async retry(id: string) {
+      const download = await this.repository.findById(id)
+      if (!download) {
+         return null
+      }
+      if (download.status !== "failed") {
+         throw new HttpError({ message: "Only failed downloads can be retried", code: 400 })
+      }
+      const resetDownload = await this.repository.update({
+         ...download,
+         status: "pending",
+         progress: 0,
+      })
+      this.wokerPool.enqueueWork(resetDownload)
+      return resetDownload
    }
 
    getDownloads(options: Parameters<DownloadRepository["findAll"]>[0] = {}) {
