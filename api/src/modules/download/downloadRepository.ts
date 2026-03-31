@@ -18,10 +18,11 @@ export class DownloadRepository {
       this.collection.createIndex({ "data.url": 1, "data.type": 1 }, { unique: true })
    }
    private mapToJob(doc: Omit<Job<DownloadRequest>, "id"> & { _id: ObjectId }): Job<DownloadRequest> {
-      const { _id, ...rest } = doc
+      const { _id, outputPath = null, ...rest } = doc
       return {
          id: _id.toString(),
-         ...rest
+         ...rest,
+         outputPath,
       }
    }
    async findAll({
@@ -41,11 +42,12 @@ export class DownloadRepository {
       return paginatedItems
    }
 
-   async create(job: Omit<Job<DownloadRequest>, "id" | "createdAt" | "updatedAt" | "error" | "status" | "progress">): Promise<Job<DownloadRequest>> {
+   async create(job: Omit<Job<DownloadRequest>, "id" | "createdAt" | "updatedAt" | "error" | "status" | "progress" | "outputPath">): Promise<Job<DownloadRequest>> {
       const now = new Date()
       const insertJob = {
          ...job,
          error: null,
+         outputPath: null,
          status: "pending" as const,
          progress: 0,
          createdAt: now,

@@ -72,17 +72,30 @@ parentPort?.on("message", async (event: Job<DownloadRequest>) => {
    try {
       // use getFileAsync to upload to S3
       log(downloadRequest.id, "Starting download")
-      await ytdlp.downloadAsync(downloadRequest.data.url, {
+      const result = await ytdlp.downloadAsync(downloadRequest.data.url, {
          ...options[downloadRequest.data.type],
+         noPlaylist: true,
          concurrentFragments: 4,
          output: `${DOWNLOADS_DIR}/%(title)s.%(ext)s`,
          onProgress: throttle((progress) => handleProgress(progress, downloadRequest), 1000)
       })
+      const outputPath = result.filePaths[0]
+      if (!outputPath) {
+         log(downloadRequest.id, "Download completed without an output file path", "error")
+         parentPort?.postMessage({
+            ...downloadRequest,
+            status: "failed",
+            error: "Download completed but no output file path was provided",
+            outputPath: null,
+         })
+         return
+      }
       log(downloadRequest.id, "Download completed")
       parentPort?.postMessage({
          ...downloadRequest,
          status: "completed",
          progress: 100,
+         outputPath,
       })
    } catch (error) {
       log(downloadRequest.id, "Error processing job", "error")
@@ -91,6 +104,7 @@ parentPort?.on("message", async (event: Job<DownloadRequest>) => {
          ...downloadRequest,
          status: "failed",
          error: error instanceof Error ? error.message : String(error),
+         outputPath: null,
       })
    }
 })

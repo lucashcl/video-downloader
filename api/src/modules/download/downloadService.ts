@@ -58,6 +58,7 @@ class DownloadService {
          ...download,
          status: "pending",
          progress: 0,
+         outputPath: null,
       })
       this.wokerPool.enqueueWork(resetDownload)
       return resetDownload

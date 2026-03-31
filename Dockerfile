@@ -31,6 +31,10 @@ COPY --from=build /app/api/dist ./api/dist
 
 WORKDIR /app/api
 
+VOLUME [ "/app/downloads" ]
+
+ENV DOWNLOADS_DIR=/app/downloads
+
 EXPOSE 3000
 
 CMD ["node", "dist/index.js"]

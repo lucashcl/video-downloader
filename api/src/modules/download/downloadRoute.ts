@@ -1,4 +1,6 @@
-import { Router, type NextFunction, type RequestHandler } from "express";
+import { basename } from "node:path";
+import { existsSync } from "node:fs";
+import { Router } from "express";
 import { downloadService } from "./downloadService.js";
 import { downloadSchema } from "./donwloadSchema.js";
 import { HttpError } from "../../lib/httpError.js";
@@ -24,9 +26,25 @@ downloadRoute.get("/:id", async (req, res) => {
    const { id } = req.params
    const download = await downloadService.getDownloadById(id)
    if (!download) {
-      res.status(404).json({ error: "Download not found" })
+      return res.status(404).json({ error: "Download not found" })
    }
    return res.json(download)
+})
+
+downloadRoute.get("/:id/file", async (req, res) => {
+   const { id } = req.params
+   const download = await downloadService.getDownloadById(id)
+   if (!download) {
+      return res.status(404).json({ error: "Download not found" })
+   }
+   if (download.status !== "completed" || !download.outputPath) {
+      return res.status(409).json({ error: "Download file is not available yet" })
+   }
+   if (!existsSync(download.outputPath)) {
+      return res.status(404).json({ error: "Download file not found" })
+   }
+
+   return res.download(download.outputPath, basename(download.outputPath))
 })
 
 downloadRoute.post("/:id/retry", async (req, res) => {
@@ -34,8 +52,9 @@ downloadRoute.post("/:id/retry", async (req, res) => {
    try {
       const download = await downloadService.retry(id)
       if (!download) {
-         res.status(404).json({ error: "Download not found" })
+         return res.status(404).json({ error: "Download not found" })
       }
+      return res.json(download)
    } catch (error) {
       if (error instanceof HttpError) {
          res.status(error.code).json({ error: error.message })
