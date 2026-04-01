@@ -4,6 +4,7 @@ import { Router } from "express";
 import { downloadService } from "./downloadService.js";
 import { downloadSchema } from "./donwloadSchema.js";
 import { HttpError } from "../../lib/httpError.js";
+import { sse } from "../../middleware/sse.js";
 
 export const downloadRoute = Router()
 
@@ -29,6 +30,25 @@ downloadRoute.get("/:id", async (req, res) => {
       return res.status(404).json({ error: "Download not found" })
    }
    return res.json(download)
+})
+
+downloadRoute.get("/:id/sse", sse, async (req, res) => {
+   const { id } = req.params
+   if (typeof id !== "string") {
+      return res.status(400).json({ error: "Invalid download ID" })
+   }
+   const stream = downloadService.getStream(id)
+   if (!stream) {
+      return res.status(404).json({ error: "Download not found" })
+   }
+
+   for await (const update of stream) {
+      res.write(`data: ${JSON.stringify(update)}\n\n`)
+   }
+
+   res.on("close", async () => {
+      await stream.cancel()
+   })
 })
 
 downloadRoute.get("/:id/file", async (req, res) => {
