@@ -7,17 +7,17 @@ import type { Job } from "../../lib/types/job.js";
 type FindAllOptions = {
    page?: number;
    pageSize?: number;
-   status?: Job<DownloadRequest>["status"][];
+   status?: Job["status"][];
 }
 
 export class DownloadRepository {
    private db = db
-   private collection = this.db.collection<Omit<Job<DownloadRequest>, "id">>("downloads")
+   private collection = this.db.collection<Omit<Job, "id">>("downloads")
    constructor() {
       this.collection.createIndex({ status: 1 })
-      this.collection.createIndex({ "data.url": 1, "data.type": 1 }, { unique: true })
+      this.collection.createIndex({ url: 1, type: 1 }, { unique: true })
    }
-   private mapToJob(doc: Omit<Job<DownloadRequest>, "id"> & { _id: ObjectId }): Job<DownloadRequest> {
+   private mapToJob(doc: Omit<Job, "id"> & { _id: ObjectId }): Job {
       const { _id, outputPath = null, ...rest } = doc
       return {
          id: _id.toString(),
@@ -29,7 +29,7 @@ export class DownloadRepository {
       status,
       page = 1,
       pageSize = 10
-   }: FindAllOptions = {}): Promise<Paginated<Job<DownloadRequest>>> {
+   }: FindAllOptions = {}): Promise<Paginated<Job>> {
       const offset = Pagination.offset(page, pageSize)
       const query = status ? { status: { $in: status } } : {}
       const [result, total] = await Promise.all([this.collection.find(query)
@@ -42,7 +42,7 @@ export class DownloadRepository {
       return paginatedItems
    }
 
-   async create(job: Omit<Job<DownloadRequest>, "id" | "createdAt" | "updatedAt" | "error" | "status" | "progress" | "outputPath">): Promise<Job<DownloadRequest>> {
+   async create(job: Omit<Job, "id" | "createdAt" | "updatedAt" | "error" | "status" | "progress" | "outputPath">): Promise<Job> {
       const now = new Date()
       const insertJob = {
          ...job,
@@ -63,7 +63,7 @@ export class DownloadRepository {
       }
    }
 
-   async update(job: Job<DownloadRequest>): Promise<Job<DownloadRequest>> {
+   async update(job: Job): Promise<Job> {
       const { id, ...rest } = job
       const updatedJob = {
          ...rest,
@@ -76,14 +76,14 @@ export class DownloadRepository {
       }
    }
 
-   async findById(id: string): Promise<Job<DownloadRequest> | null> {
+   async findById(id: string): Promise<Job | null> {
       const doc = await this.collection.findOne({ _id: new ObjectId(id) })
       if (!doc) return null
       return this.mapToJob(doc)
    }
 
-   async findByUrlAndType({ url, type }: { url: string, type: DownloadRequest["type"] }): Promise<Job<DownloadRequest> | null> {
-      const doc = await this.collection.findOne({ "data.url": url, "data.type": type })
+   async findByUrlAndType({ url, type }: { url: string, type: DownloadRequest["type"] }): Promise<Job | null> {
+      const doc = await this.collection.findOne({ url, type })
       if (!doc) return null
       return this.mapToJob(doc)
    }

@@ -1,7 +1,7 @@
 import { Worker } from "node:worker_threads";
-import { WorkerPool } from "../../lib/workerPool.js";
 import type { DownloadRequest } from "../../lib/types/downloadRequest.js";
 import type { Job } from "../../lib/types/job.js";
+import { WorkerPool } from "../../lib/workerPool.js";
 import { DownloadRepository } from "./downloadRepository.js";
 import { env } from "../../lib/env.js";
 import { extname } from "node:path";
@@ -12,7 +12,7 @@ const workerPath = "./downloadWorker" + extname(fileURLToPath(import.meta.url))
 
 class DownloadService {
    private repository = new DownloadRepository()
-   private wokerPool = new WorkerPool<DownloadRequest>({
+   private wokerPool = new WorkerPool({
       size: 3,
       factory: () => new Worker(new URL(workerPath, import.meta.url), { workerData: { DOWNLOADS_DIR: env.DOWNLOADS_DIR } })
    })
@@ -40,7 +40,7 @@ class DownloadService {
       }
 
       const createdJob = await this.repository.create({
-         data: download
+         ...download
       })
       this.wokerPool.enqueueWork(createdJob)
       return createdJob
@@ -73,8 +73,8 @@ class DownloadService {
    }
 
    getStream(id: string) {
-      let callback: ((message: Job<DownloadRequest>) => void) | null = null
-      return new ReadableStream<Job<DownloadRequest>>({
+      let callback: ((message: Job) => void) | null = null
+      return new ReadableStream<Job>({
          start: (controller) => {
             callback = async (message) => {
                const download = await this.repository.findById(message.id)

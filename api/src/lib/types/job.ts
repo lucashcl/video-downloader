@@ -1,6 +1,7 @@
-export type Job<T> = {
+import type { DownloadRequest } from "./downloadRequest.js"
+
+export type Job = DownloadRequest & {
    id: string;
-   data: T;
    status: "pending" | "progress" | "completed" | "cancelled" | "failed";
    progress: number;
    error: string | null;

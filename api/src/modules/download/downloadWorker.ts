@@ -1,6 +1,5 @@
 import { type FormatOptions, type QualityOptions, type VideoProgress, YtDlp } from "ytdlp-nodejs"
 import { parentPort, threadId, workerData } from "node:worker_threads"
-import type { DownloadRequest } from "../../lib/types/downloadRequest.js"
 import type { Job } from "../../lib/types/job.js"
 
 const ytdlp = new YtDlp()
@@ -49,7 +48,7 @@ function throttle<T extends (...args: any[]) => void>(fn: T, delay: number): T {
    } as T
 }
 
-function handleProgress(progress: VideoProgress, request: Job<DownloadRequest>) {
+function handleProgress(progress: VideoProgress, request: Job) {
    const percentage = progress.percentage ?? 0
    const roundedPercentage = Math.floor(percentage)
 
@@ -61,9 +60,9 @@ function handleProgress(progress: VideoProgress, request: Job<DownloadRequest>) 
    })
 }
 
-parentPort?.on("message", async (event: Job<DownloadRequest>) => {
-   let downloadRequest = event as Job<DownloadRequest>
-   log(downloadRequest.id, `Received download request: ${downloadRequest.data.url} (${downloadRequest.data.type})`)
+parentPort?.on("message", async (event: Job) => {
+   let downloadRequest = event as Job
+   log(downloadRequest.id, `Received download request: ${downloadRequest.url} (${downloadRequest.type})`)
    parentPort?.postMessage({
       ...downloadRequest,
       status: "pending",
@@ -72,8 +71,8 @@ parentPort?.on("message", async (event: Job<DownloadRequest>) => {
    try {
       // use getFileAsync to upload to S3
       log(downloadRequest.id, "Starting download")
-      const result = await ytdlp.downloadAsync(downloadRequest.data.url, {
-         ...options[downloadRequest.data.type],
+      const result = await ytdlp.downloadAsync(downloadRequest.url, {
+         ...options[downloadRequest.type],
          noPlaylist: true,
          concurrentFragments: 4,
          output: `${DOWNLOADS_DIR}/%(title)s.%(ext)s`,

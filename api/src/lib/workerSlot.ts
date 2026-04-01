@@ -1,9 +1,9 @@
 import type { Worker } from "node:worker_threads"
 import type { Job } from "./types/job.js"
 
-export class WorkerSlot<T> {
+export class WorkerSlot {
    worker: Worker
-   request: Job<T> | null
+   request: Job | null
 
    constructor(worker: Worker) {
       this.worker = worker
@@ -14,7 +14,7 @@ export class WorkerSlot<T> {
       return this.worker.threadId
    }
 
-   asign(request: Job<T>) {
+   asign(request: Job) {
       this.request = request
       this.worker.postMessage(request)
    }
@@ -27,14 +27,14 @@ export class WorkerSlot<T> {
       return this.request !== null
    }
 
-   onMessage(callback: (message: Job<T>) => void) {
-      this.worker.on("message", (message: Job<T>) => {
-         const data = message as Job<T>
+   onMessage(callback: (message: Job) => void) {
+      this.worker.on("message", (message: Job) => {
+         const data = message as Job
          callback(data)
       })
    }
 
-   offMessage(callback: (message: Job<T>) => void) {
+   offMessage(callback: (message: Job) => void) {
       this.worker.removeListener("message", callback)
    }
 }

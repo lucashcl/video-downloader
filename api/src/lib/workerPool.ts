@@ -7,9 +7,9 @@ type WorkerOptions = {
    size: number
 }
 
-export class WorkerPool<T> {
-   private queue: Job<T>[] = []
-   private pool: WorkerSlot<T>[]
+export class WorkerPool {
+   private queue: Job[] = []
+   private pool: WorkerSlot[]
    constructor({ factory, size }: WorkerOptions) {
       this.pool = Array.from(
          { length: size }, (_, index) => {
@@ -41,7 +41,7 @@ export class WorkerPool<T> {
       return this.queue.length
    }
 
-   enqueueWork(request: Job<T>) {
+   enqueueWork(request: Job) {
       const availableWorker = this.getAvailableWorkerSlot()
       if (availableWorker) {
          availableWorker.asign(request)
@@ -50,7 +50,7 @@ export class WorkerPool<T> {
       this.queue.push(request)
    }
 
-   private getAvailableWorkerSlot(): WorkerSlot<T> | null {
+   private getAvailableWorkerSlot(): WorkerSlot | null {
       return this.pool.find(w => !w.isBusy) ?? null
    }
 
@@ -65,7 +65,7 @@ export class WorkerPool<T> {
       }
    }
 
-   onStatus(status: Job<T>["status"], callback: (message: Job<T>) => void) {
+   onStatus(status: Job["status"], callback: (message: Job) => void) {
       this.pool.forEach(slot => {
          slot.onMessage((message) => {
             if (message.status === status) {
@@ -75,13 +75,13 @@ export class WorkerPool<T> {
       })
    }
 
-   onMessage(callback: (message: Job<T>) => void) {
+   onMessage(callback: (message: Job) => void) {
       this.pool.forEach((slot) => {
          slot.onMessage(callback)
       })
    }
 
-   offMessage(callback: (message: Job<T>) => void) {
+   offMessage(callback: (message: Job) => void) {
       this.pool.forEach((slot) => {
          slot.offMessage(callback)
       })
